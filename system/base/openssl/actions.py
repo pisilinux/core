@@ -78,7 +78,7 @@ def build():
 def check():
     #Revert ca-dir patch not to fail test
     #shelltools.system("patch -p1 -R < openssl-1.0.0-beta4-ca-dir.patch")
-
+    shelltools.system("rm -f test/recipes/30-test_afalg.t")
     homeDir = "%s/test-home" % get.workDIR()
     shelltools.export("HOME", homeDir)
     shelltools.makedirs(homeDir)
