@@ -13,6 +13,7 @@ def setup():
     shelltools.export("PYTHON", "/usr/bin/python3")
     autotools.autoreconf("-vif")
     autotools.configure("--with-libcap-ng=yes \
+                         --runstatedir=/run \
                          --enable-gssapi-krb5=no \
                          --enable-systemd=no \
                          --disable-zos-remote \
@@ -28,8 +29,8 @@ def install():
     autotools.rawInstall('DESTDIR="%s"' % get.installDIR())
 
     # remove RH specific bits
-    pisitools.removeDir("/etc/sysconfig")
-    pisitools.removeDir("/etc/rc.d")
+    # pisitools.removeDir("/etc/sysconfig")
+    # pisitools.removeDir("/etc/rc.d")
 
     # Create data directories
     pisitools.dodir("/var/log/audit")
@@ -44,4 +45,4 @@ def install():
     for sbin in shelltools.ls("%s/usr/sbin" % get.installDIR()):
         pisitools.dosym("/usr/sbin/%s" % sbin, "/sbin/%s" % sbin)
 
-    pisitools.dodoc("AUTHORS", "ChangeLog", "THANKS", "README", "COPYING")
+    pisitools.dodoc("AUTHORS", "ChangeLog", "THANKS", "README*", "COPYING")
