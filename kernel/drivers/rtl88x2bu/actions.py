@@ -11,7 +11,7 @@ from pisi.actionsapi import shelltools
 from pisi.actionsapi import kerneltools
 
 KDIR = kerneltools.getKernelVersion()
-KVER ="6.18.65"
+KVER ="6.18.66"
 
 def build():
     autotools.make("KVER=%s" % KVER )
