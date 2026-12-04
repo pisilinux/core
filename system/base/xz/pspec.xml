@@ -15,7 +15,7 @@
         <IsA>library</IsA>
         <Summary>XZ compression utilities</Summary>
         <Description>XZ Utils provide a general purpose data compression library and command line tools. The .xz format supports multiple compression algorithms, which are called "filters" in context of XZ Utils. The primary filter is currently LZMA2.</Description>
-        <Archive sha1sum="f0d118c5d8953df8735ea6c3e24009e513b1da19" type="targz">https://github.com/tukaani-project/xz/releases/download/v5.8.3/xz-5.8.3.tar.gz</Archive>
+        <Archive sha1sum="a6ab68f4ef46c40840662ae4aea092f92add6521" type="targz">https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz</Archive>
         <BuildDependencies>
 <!--             <Dependency versionFrom="8.0.1">readline-devel</Dependency> -->
 <!--             <Dependency versionFrom="2.30">glibc-devel</Dependency> -->
@@ -67,6 +67,13 @@
     </Package>
 
     <History>
+        <Update release="22">
+            <Date>2026-12-03</Date>
+            <Version>5.8.5</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="21">
             <Date>2026-04-01</Date>
             <Version>5.8.3</Version>
