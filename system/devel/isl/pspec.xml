@@ -12,7 +12,7 @@
         <IsA>library</IsA>
         <Summary>Integer Set Library</Summary>
         <Description>isl is a library for manipulating sets and relations of integer points bounded by linear constraints.</Description>
-        <Archive sha1sum="de76a774097302f486dd5031ff3eed0dd236c5ae" type="tarxz">https://libisl.sourceforge.io/isl-0.26.tar.xz</Archive>
+        <Archive sha1sum="bf3ae963297cd2f58e9981cbe801fe62f89b4fe2" type="tarxz">https://libisl.sourceforge.io/isl-0.28.tar.xz</Archive>
         <BuildDependencies>
             <Dependency>gmp-devel</Dependency>
         </BuildDependencies>
@@ -30,6 +30,7 @@
             <Path fileType="library">/usr/lib</Path>
             <Path fileType="doc">/usr/share/doc</Path>
             <Path fileType="data">/usr/share/gdb</Path>
+            <Path fileType="data">/usr/share/aclocal/isl_detect_clang.m4</Path>
         </Files>
     </Package>
 
@@ -46,6 +47,13 @@
     </Package>
 
     <History>
+        <Update release="6">
+            <Date>2026-12-05</Date>
+            <Version>0.28</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="5">
             <Date>2025-11-06</Date>
             <Version>0.26</Version>

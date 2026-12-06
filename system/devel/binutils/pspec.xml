@@ -11,12 +11,12 @@
         <IsA>app:console</IsA>
         <Summary>Assembler and linker tools</Summary>
         <Description>Contains commands like as, ld, nm, objdump, ar, ranlib for compiling assembly code to the machine language, and for linking and manipulating the binary object files.</Description>
-        <Archive sha1sum="09fd8a50a95be4a94412fe3847d16280996679c5" type="tarxz">https://ftp.gnu.org/gnu/binutils/binutils-2.45.tar.xz</Archive>
+        <Archive sha1sum="cf466e6872f43916b56d32c80fc62277e620f63a" type="tarxz">https://ftp.gnu.org/gnu/binutils/binutils-2.47.tar.xz</Archive>
         <BuildDependencies>
             <Dependency>texinfo</Dependency>
         </BuildDependencies>
         <Patches>
-            <Patch level="1">gentoo/0001-Re-enable-development-on-the-2.45-branch.patch</Patch>
+            <!--Patch level="1">gentoo/0001-Re-enable-development-on-the-2.45-branch.patch</Patch>
             <Patch level="1">gentoo/0002-Re-Re-enable-development-on-the-2.45-branch.patch</Patch>
             <Patch level="1">gentoo/0003-bfd-drop-unused-elt_no.patch</Patch>
             <Patch level="1">gentoo/0004-binutils-drop-unused-note_size-contents-old-variable.patch</Patch>
@@ -33,7 +33,7 @@
             <Patch level="1">gentoo/0020-libctf-get-libctf-nobfd.ver-from-the-right-place-wit.patch</Patch>
             <Patch level="1">gentoo/0021-libctf-exclude-always-emitted-Solaris-symbols-from-t.patch</Patch>
             <Patch level="1">gentoo/0022-libctf-don-t-run-tests-requiring-deduplicating-linke.patch</Patch>
-            <Patch level="1">gentoo/0023-libctf-link-rejig-lazy-opening-to-not-need-weak-symb.patch</Patch>
+            <Patch level="1">gentoo/0023-libctf-link-rejig-lazy-opening-to-not-need-weak-symb.patch</Patch-->
         </Patches>
     </Source>
 
@@ -55,6 +55,13 @@
     </Package>
 
     <History>
+        <Update release="19">
+            <Date>2026-12-05</Date>
+            <Version>2.47</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="18">
             <Date>2025-11-16</Date>
             <Version>2.45</Version>

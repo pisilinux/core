@@ -63,7 +63,7 @@ def setup():
     
     # shelltools.move("isl-0.25", "isl")
     # shelltools.move("mpfr-4.2.2", "mpfr")
-    # shelltools.move("mpc-1.3.1", "mpc")
+    # shelltools.move("mpc-1.4.1", "mpc")
     # shelltools.move("gmp-6.3.0", "gmp")
     
     #shelltools.cd("../")
