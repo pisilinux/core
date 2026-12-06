@@ -13,7 +13,8 @@
         <IsA>library</IsA>
         <Summary>GNU libc6 (also called glibc2) C library</Summary>
         <Description>The GNU C library is used as the C library in the GNU system and most systems with the Linux kernel. It defines the system calls and other basic C programming language facilities.</Description>
-        <Archive sha1sum="b5c170f2941cd39292ee0b986921334c004dd562" type="tarxz">https://ftp.gnu.org/gnu/libc/glibc-2.42.tar.xz</Archive>
+        <Archive sha1sum="3b42974dc0f3af809e642bb75c0f40426d94fed3" type="tarxz">https://source.pisilinux.org/glibc-2.44.tar.xz</Archive>
+<!--         <Archive sha1sum="3b42974dc0f3af809e642bb75c0f40426d94fed3" type="tarxz">https://ftp.gnu.org/gnu/libc/glibc-2.44.tar.xz</Archive> -->
         <BuildDependencies>
             <Dependency>kernel-headers</Dependency>
             <Dependency>gettext</Dependency>
@@ -2089,6 +2090,13 @@
     </Package>
 
     <History>
+        <Update release="19">
+            <Date>2026-12-05</Date>
+            <Version>2.44</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="18">
             <Date>2026-06-03</Date>
             <Version>2.42</Version>

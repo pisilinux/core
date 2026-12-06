@@ -150,5 +150,5 @@ def install():
             #pisitools.remove("/usr/sbin/%s" % i)
 
     shelltools.cd("..")
-    pisitools.dodoc("NEWS", "README*", "LICENSES", "COPYING")
+    pisitools.dodoc("NEWS", "README*", "LICENSES", "COPYING*")
 
