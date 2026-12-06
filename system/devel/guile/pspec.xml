@@ -1,9 +1,9 @@
 <?xml version="1.0" ?>
-<!DOCTYPE PISI SYSTEM "http://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
         <Name>guile</Name>
-        <Homepage>http://www.gnu.org/software/guile/</Homepage>
+        <Homepage>https://www.gnu.org/software/guile/</Homepage>
         <Packager>
             <Name>PisiLinux Community</Name>
             <Email>admins@pisilinux.org</Email>
@@ -14,7 +14,7 @@
         <IsA>library</IsA>
         <Summary>GNU Scheme interpreter and library</Summary>
         <Description>GUILE (GNU's Ubiquitous Intelligent Language for Extension) is a library implementation of the Scheme programming language, written in C. GUILE provides a machine-independent execution platform that can be linked in as a library during the building of extensible programs.</Description>
-        <Archive sha1sum="e95e37f681dae692de52242929cbc7092eef3eb4" type="tarxz">mirrors://gnu/guile/guile-3.0.10.tar.xz</Archive>
+        <Archive sha1sum="6547ee884a3baae287fdb411cb6661fffa3b9a87" type="tarxz">mirrors://gnu/guile/guile-3.0.11.tar.xz</Archive>
         <BuildDependencies>
             <Dependency>gc-devel</Dependency>
             <Dependency>gmp-devel</Dependency>
@@ -73,6 +73,13 @@
     </Package>
 
     <History>
+        <Update release="12">
+            <Date>2026-12-06</Date>
+            <Version>3.0.11</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="11">
             <Date>2024-11-16</Date>
             <Version>3.0.10</Version>
