@@ -1,9 +1,9 @@
 <?xml version="1.0" ?>
-<!DOCTYPE PISI SYSTEM "http://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
         <Name>texinfo</Name>
-        <Homepage>http://www.gnu.org/software/texinfo/</Homepage>
+        <Homepage>https://www.gnu.org/software/texinfo/</Homepage>
         <Packager>
             <Name>PisiLinux Community</Name>
             <Email>admins@pisilinux.org</Email>
@@ -12,7 +12,7 @@
         <IsA>app:console</IsA>
         <Summary>The GNU info program and utilities</Summary>
         <Description>Texinfo is a documentation system that can produce both online information and printed output from a single source file. The GNU Project uses the Texinfo file format for most of its documentation.</Description>
-        <Archive sha1sum="4dcf2858735275098bf07591f232984e8b6ba4fb" type="targz">mirrors://gnu/texinfo/texinfo-7.2.tar.gz</Archive>
+        <Archive sha1sum="597860aaea150a8e157f63abddf1a9df75ee9ffb" type="targz">mirrors://gnu/texinfo/texinfo-7.3.tar.gz</Archive>
         <BuildDependencies>
 		<Dependency>ncurses-devel</Dependency>
 		<Dependency>perl</Dependency>
@@ -50,6 +50,13 @@
     </Package>
 
     <History>
+        <Update release="17">
+            <Date>2026-12-06</Date>
+            <Version>7.3</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="16">
             <Date>2025-11-06</Date>
             <Version>7.2</Version>
