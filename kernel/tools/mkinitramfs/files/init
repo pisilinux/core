@@ -511,7 +511,9 @@ then
     /usr/sbin/resume $SPLASHPARAM $RESUME_DEVICE
 fi
 
-echo 0x0100 > /proc/sys/kernel/real-root-dev
+# kernel 7.x [ -w /proc/sys/kernel/real-root-dev ]
+[ -w /proc/sys/kernel/real-root-dev ] && echo 0x0100 > /proc/sys/kernel/real-root-dev
+# echo 0x0100 > /proc/sys/kernel/real-root-dev
 
 if [ "${LIVE}" -eq "1" ]
 then
