@@ -3,7 +3,7 @@
 <PISI>
     <Source>
         <Name>sqlite</Name>
-        <Homepage>http://www.sqlite.org/</Homepage>
+        <Homepage>https://www.sqlite.org/</Homepage>
         <Packager>
             <Name>PisiLinux Community</Name>
             <Email>admins@pisilinux.org</Email>
@@ -14,8 +14,8 @@
         <IsA>app:console</IsA> 
         <Summary>An SQL Database Engine in a C Library</Summary>
         <Description>SQLite is a small C library that implements a self-contained, embeddable, zero-configuration SQL database engine. Supports databases up to 2 terabytes in size.</Description>
-        <Archive sha1sum="87a0ad77300ee86a06d54cd3d2b5a7274214d6ba" type="targz">https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz</Archive>
-        <Archive sha1sum="86d145667bd70cf399dd6e3bd881823b2d3805b7" type="zip">https://www.sqlite.org/2026/sqlite-doc-3540100.zip</Archive>
+        <Archive sha1sum="e8e2bfa24492c89358a015f80b1492142845e135" type="targz">https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz</Archive>
+        <Archive sha1sum="770fe4d21c25200e468788ccab4ac18241ca0a34" type="zip">https://www.sqlite.org/2026/sqlite-doc-3550000.zip</Archive>
         <BuildDependencies>
             <Dependency>readline-devel</Dependency>
         </BuildDependencies>
@@ -105,6 +105,13 @@
     </Package>-->
 
     <History>
+        <Update release="51">
+            <Date>2026-12-08</Date>
+            <Version>3.55.0</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="50">
             <Date>2026-10-26</Date>
             <Version>3.54.1</Version>
