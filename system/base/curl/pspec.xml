@@ -14,7 +14,7 @@
         <IsA>library</IsA>
         <Summary>A utility for getting files from remote servers</Summary>
         <Description>curl is a command line tool for transferring data with URL syntax, supporting various protocols.</Description>
-        <Archive sha1sum="757791d6b81105190c5b5d08e9e5e668d90dba6b" type="tarbz2">http://curl.haxx.se/download/curl-8.23.0.tar.bz2</Archive>
+        <Archive sha1sum="cd21603736b5376e986236d561a203a0a57fb6d9" type="tarbz2">http://curl.haxx.se/download/curl-8.24.0.tar.bz2</Archive>
         <BuildDependencies>
             <Dependency>glibc-devel</Dependency>
             <Dependency>zstd-devel</Dependency>
@@ -80,6 +80,13 @@
     </Package>
 
     <History>
+        <Update release="24">
+            <Date>2026-12-09</Date>
+            <Version>8.24.0</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="23">
             <Date>2026-11-02</Date>
             <Version>8.23.0</Version>
