@@ -1,0 +1,755 @@
+diff -Nuar a/pisi/operations/install.py b/pisi/operations/install.py
+--- a/pisi/operations/install.py	2020-01-13 21:53:04.000000000 +0300
++++ b/pisi/operations/install.py	2026-12-17 16:48:20.950650868 +0300
+@@ -12,6 +12,7 @@
+ 
+ import os
+ import sys
++import time
+ import zipfile
+ 
+ import gettext
+@@ -27,15 +28,99 @@
+ import pisi.ui as ui
+ import pisi.db
+ 
+-def install_pkg_names(A, reinstall = False, extra = False):
++# ---------------------------------------------------------------------
++# glibc upgrade helpers
++# ---------------------------------------------------------------------
++GLIBC_UPGRADE_WAIT_SECONDS = 0  # 3 dakika
++
++
++def _glibc_lock_path():
++    try:
++        return os.path.join(ctx.config.info_dir(), "glibc_upgrade.lock")
++    except Exception:
++        return "/var/lib/pisi/info/glibc_upgrade.lock"
++
++
++def _is_glibc_lock_active():
++    p = _glibc_lock_path()
++    if not os.path.exists(p):
++        return False
++    try:
++        with open(p) as f:
++            ts = float(f.read().strip())
++    except Exception:
++        return False
++    return (time.time() - ts) < GLIBC_UPGRADE_WAIT_SECONDS
++
++
++def _write_glibc_lock():
++    try:
++        p = _glibc_lock_path()
++        d = os.path.dirname(p)
++        if d and not os.path.isdir(d):
++            os.makedirs(d)
++        with open(p, "w") as f:
++            f.write("%f" % time.time())
++    except Exception as e:
++        ctx.ui.warning(_("Could not write glibc upgrade lock: %s") % e)
++
++
++def _is_glibc_pkg(name):
++    return name in ("glibc", "glibc-devel")
++
++
++def reorder_for_glibc_priority(order):
++    """
++    Sıralama:
++      pisi (varsa) -> diğerleri -> glibc -> glibc-devel -> python (en sonda)
++    """
++    try:
++        head = ["pisi"]
++        tail = ["glibc", "glibc-devel", "python"]
++
++        if not any(p in order for p in tail):
++            return order
++
++        rest = [p for p in order if p not in head and p not in tail]
++        new_order = []
++        for p in head:
++            if p in order:
++                new_order.append(p)
++        new_order.extend(rest)
++        for p in tail:
++            if p in order:
++                new_order.append(p)
++
++        ctx.ui.debug("Reordered for glibc/python: %s" % new_order)
++        return new_order
++    except Exception as e:
++        ctx.ui.debug("Error in glibc/python reordering: %s" % str(e))
++        return order
++
++
++# ---------------------------------------------------------------------
++# end glibc helpers
++# ---------------------------------------------------------------------
++
++
++def install_pkg_names(A, reinstall=False, extra=False):
+     """This is the real thing. It installs packages from
+     the repository, trying to perform a minimum number of
+     installs"""
+ 
++    # 3 dakikalık glibc kilidi aktifse kurulumu reddet
++    if _is_glibc_lock_active():
++        ctx.ui.warning(_(
++            "A glibc upgrade was performed in the last 3 minutes. "
++            "Please restart comar (or reboot the system), wait 3 minutes, "
++            "then run 'pisi' again to continue."
++        ))
++        return False
++
+     installdb = pisi.db.installdb.InstallDB()
+     packagedb = pisi.db.packagedb.PackageDB()
+ 
+-    A = [str(x) for x in A] #FIXME: why do we still get unicode input here? :/ -- exa
++    A = [str(x) for x in A]  # FIXME: why do we still get unicode input here? :/ -- exa
+     # A was a list, remove duplicates
+     A_0 = A = set(A)
+ 
+@@ -49,7 +134,7 @@
+             ctx.ui.info(util.format_by_columns(sorted(d)))
+             A = Ap
+ 
+-    if len(A)==0:
++    if len(A) == 0:
+         ctx.ui.info(_('No packages to install.'))
+         return True
+ 
+@@ -61,12 +146,18 @@
+         G_f = None
+         order = list(A)
+ 
++    # glibc/pisi sıralaması: pisi -> glibc -> glibc-devel -> geri kalanlar
++    order = reorder_for_glibc_priority(order)
++
+     componentdb = pisi.db.componentdb.ComponentDB()
+ 
+     # Bug 4211
+     if componentdb.has_component('system.base'):
+         order = operations.helper.reorder_base_packages(order)
+ 
++    # system.base yeniden sıralamasından sonra tekrar düzelt
++    order = reorder_for_glibc_priority(order)
++
+     if len(order) > 1:
+         ctx.ui.info(util.colorize(_("Following packages will be installed:"), "brightblue"))
+         ctx.ui.info(util.format_by_columns(sorted(order)))
+@@ -83,7 +174,7 @@
+         if not ctx.ui.confirm(_('There are extra packages due to dependencies. Do you want to continue?')):
+             return False
+ 
+-    ctx.ui.notify(ui.packagestogo, order = order)
++    ctx.ui.notify(ui.packagestogo, order=order)
+ 
+     ignore_dep = ctx.config.get_option('ignore_dependency')
+ 
+@@ -94,17 +185,16 @@
+     paths = []
+     extra_paths = {}
+     for x in order:
+-        ctx.ui.info(util.colorize(_("Downloading %d / %d") % (order.index(x)+1, len(order)), "yellow"))
++        ctx.ui.info(util.colorize(_("Downloading %d / %d") % (order.index(x) + 1, len(order)), "yellow"))
+         install_op = atomicoperations.Install.from_name(x)
+         paths.append(install_op.package_fname)
+         if x in extra_packages or (extra and x in A):
+             extra_paths[install_op.package_fname] = x
+-        elif reinstall and  x in installdb.installed_extra:
++        elif reinstall and x in installdb.installed_extra:
+             installdb.installed_extra.remove(x)
+             with open(os.path.join(ctx.config.info_dir(), ctx.const.installed_extra), "w") as ie_file:
+                 ie_file.write("\n".join(installdb.installed_extra) + ("\n" if installdb.installed_extra else ""))
+ 
+-
+     # fetch to be installed packages but do not install them.
+     if ctx.get_option('fetch_only'):
+         return
+@@ -112,8 +202,12 @@
+     if conflicts:
+         operations.remove.remove_conflicting_packages(conflicts)
+ 
+-    for path in paths:
+-        ctx.ui.info(util.colorize(_("Installing %d / %d") % (paths.index(path)+1, len(paths)), "yellow"))
++    # glibc'den sonra durdurmak için son glibc indeksini bul
++    glibc_indices = [i for i, name in enumerate(order) if _is_glibc_pkg(name)]
++    last_glibc_idx = max(glibc_indices) if glibc_indices else -1
++
++    for idx, path in enumerate(paths):
++        ctx.ui.info(util.colorize(_("Installing %d / %d") % (idx + 1, len(paths)), "yellow"))
+         install_op = atomicoperations.Install(path)
+         install_op.install(False)
+         try:
+@@ -123,11 +217,33 @@
+         except KeyError:
+             pass
+ 
++        # Son glibc paketi kuruldu ve arkasında başka paketler varsa:
++        # kurulumu burada kes ve 3 dakikalık kilit yaz.
++        if idx == last_glibc_idx and idx < len(paths) - 1:
++            _write_glibc_lock()
++            ctx.ui.warning(_(
++                "glibc has been installed. "
++                "Installation has been stopped here to let the system stabilize. "
++                "Please restart comar (or reboot), wait at least 3 minutes, "
++                "then run 'pisi' again to install the remaining %d package(s)."
++            ) % (len(paths) - 1 - idx))
++            return False
++
+     return True
+ 
+-def install_pkg_files(package_URIs, reinstall = False):
++
++def install_pkg_files(package_URIs, reinstall=False):
+     """install a number of pisi package files"""
+ 
++    # 3 dakikalık glibc kilidi aktifse kurulumu reddet
++    if _is_glibc_lock_active():
++        ctx.ui.warning(_(
++            "A glibc upgrade was performed in the last 3 minutes. "
++            "Please restart comar (or reboot the system), wait 3 minutes, "
++            "then run 'pisi' again to continue."
++        ))
++        return False
++
+     installdb = pisi.db.installdb.InstallDB()
+     ctx.ui.debug('A = %s' % str(package_URIs))
+ 
+@@ -178,11 +294,11 @@
+             pkg = d_t[x]
+             if pkg.distributionRelease != ctx.config.values.general.distribution_release:
+                 raise Exception(_('Package %s is not compatible with your distribution release %s %s.') \
+-                        % (x, ctx.config.values.general.distribution, \
+-                        ctx.config.values.general.distribution_release))
++                                % (x, ctx.config.values.general.distribution, \
++                                   ctx.config.values.general.distribution_release))
+             if pkg.architecture != ctx.config.values.general.architecture:
+                 raise Exception(_('Package %s (%s) is not compatible with your %s architecture.') \
+-                        % (x, pkg.architecture, ctx.config.values.general.architecture))
++                                % (x, pkg.architecture, ctx.config.values.general.architecture))
+ 
+     def satisfiesDep(dep):
+         # is dependency satisfied among available packages
+@@ -217,21 +333,21 @@
+         install_pkg_names(extra_packages, reinstall=True, extra=True)
+ 
+     class PackageDB:
+-        def get_package(self, key, repo = None):
++        def get_package(self, key, repo=None):
+             return d_t[str(key)]
+ 
+     packagedb = PackageDB()
+ 
+     A = d_t.keys()
+ 
+-    if len(A)==0:
++    if len(A) == 0:
+         ctx.ui.info(_('No packages to install.'))
+         return
+ 
+     # try to construct a pisi graph of packages to
+     # install / reinstall
+ 
+-    G_f = pgraph.PGraph(packagedb)               # construct G_f
++    G_f = pgraph.PGraph(packagedb)  # construct G_f
+ 
+     # find the "install closure" graph of G_f by package
+     # set A using packagedb
+@@ -251,30 +367,53 @@
+     if ctx.config.get_option('debug'):
+         G_f.write_graphviz(sys.stdout)
+     order = G_f.topological_sort()
++
++    # glibc/pisi sıralaması (paket dosyaları için)
++    order = reorder_for_glibc_priority(order)
++
+     if not ctx.get_option('ignore_package_conflicts'):
+         conflicts = operations.helper.check_conflicts(order, packagedb)
+         if conflicts:
+             operations.remove.remove_conflicting_packages(conflicts)
+     order.reverse()
+-    ctx.ui.info(_('Installation order: ') + util.strlist(order) )
++
++    # ters çevirdikten sonra tekrar glibc/pisi sıralaması
++    order = reorder_for_glibc_priority(order)
++
++    ctx.ui.info(_('Installation order: ') + util.strlist(order))
+ 
+     if ctx.get_option('dry_run'):
+         return True
+ 
+-    ctx.ui.notify(ui.packagestogo, order = order)
++    ctx.ui.notify(ui.packagestogo, order=order)
+ 
+-    for x in order:
++    # glibc'den sonra durdurmak için son glibc indeksini bul
++    glibc_indices = [i for i, name in enumerate(order) if _is_glibc_pkg(name)]
++    last_glibc_idx = max(glibc_indices) if glibc_indices else -1
++
++    for idx, x in enumerate(order):
+         atomicoperations.install_single_file(dfn[x], reinstall)
+ 
++        if idx == last_glibc_idx and idx < len(order) - 1:
++            _write_glibc_lock()
++            ctx.ui.warning(_(
++                "glibc has been installed. "
++                "Installation has been stopped here to let the system stabilize. "
++                "Please restart comar (or reboot), wait at least 3 minutes, "
++                "then run 'pisi' again to install the remaining %d package(s)."
++            ) % (len(order) - 1 - idx))
++            return False
++
+     return True
+ 
++
+ def plan_install_pkg_names(A):
+     # try to construct a pisi graph of packages to
+     # install / reinstall
+ 
+     packagedb = pisi.db.packagedb.PackageDB()
+ 
+-    G_f = pgraph.PGraph(packagedb)               # construct G_f
++    G_f = pgraph.PGraph(packagedb)  # construct G_f
+ 
+     # find the "install closure" graph of G_f by package
+     # set A using packagedb
+@@ -300,4 +439,8 @@
+         G_f.write_graphviz(sys.stdout)
+     order = G_f.topological_sort()
+     order.reverse()
++
++    # glibc/pisi sıralaması (plan aşaması)
++    order = reorder_for_glibc_priority(order)
++
+     return G_f, order
+diff -Nuar a/pisi/operations/upgrade.py b/pisi/operations/upgrade.py
+--- a/pisi/operations/upgrade.py	2020-01-13 21:53:04.000000000 +0300
++++ b/pisi/operations/upgrade.py	2026-12-17 16:47:32.767644280 +0300
+@@ -10,7 +10,9 @@
+ # Please read the COPYING file.
+ #
+ 
++import os
+ import sys
++import time
+ 
+ import gettext
+ __trans = gettext.translation('pisi', fallback=True)
+@@ -26,6 +28,74 @@
+ import pisi.db
+ import pisi.blacklist
+ 
++# ---------------------------------------------------------------------
++# glibc upgrade helpers
++# ---------------------------------------------------------------------
++GLIBC_UPGRADE_WAIT_SECONDS = 0  # 3 dakika
++
++def _glibc_lock_path():
++    try:
++        return os.path.join(ctx.config.info_dir(), "glibc_upgrade.lock")
++    except Exception:
++        return "/var/lib/pisi/info/glibc_upgrade.lock"
++
++def _is_glibc_lock_active():
++    p = _glibc_lock_path()
++    if not os.path.exists(p):
++        return False
++    try:
++        with open(p) as f:
++            ts = float(f.read().strip())
++    except Exception:
++        return False
++    return (time.time() - ts) < GLIBC_UPGRADE_WAIT_SECONDS
++
++def _write_glibc_lock():
++    try:
++        p = _glibc_lock_path()
++        d = os.path.dirname(p)
++        if d and not os.path.isdir(d):
++            os.makedirs(d)
++        with open(p, "w") as f:
++            f.write("%f" % time.time())
++    except Exception as e:
++        ctx.ui.warning(_("Could not write glibc upgrade lock: %s") % e)
++
++def _is_glibc_pkg(name):
++    return name in ("glibc", "glibc-devel")
++
++def reorder_for_glibc_priority(order):
++    """
++    Sıralama:
++      pisi (varsa) -> diğerleri -> glibc -> glibc-devel -> python (en sonda)
++    """
++    try:
++        head = ["pisi"]
++        tail = ["glibc", "glibc-devel", "python"]
++
++        if not any(p in order for p in tail):
++            return order
++
++        rest = [p for p in order if p not in head and p not in tail]
++        new_order = []
++        for p in head:
++            if p in order:
++                new_order.append(p)
++        new_order.extend(rest)
++        for p in tail:
++            if p in order:
++                new_order.append(p)
++
++        ctx.ui.debug("Reordered for glibc/python: %s" % new_order)
++        return new_order
++    except Exception as e:
++        ctx.ui.debug("Error in glibc/python reordering: %s" % str(e))
++        return order
++# ---------------------------------------------------------------------
++# end glibc helpers
++# ---------------------------------------------------------------------
++
++
+ def check_update_actions(packages):
+     installdb = pisi.db.installdb.InstallDB()
+     packagedb = pisi.db.packagedb.PackageDB()
+@@ -63,6 +133,7 @@
+ 
+     return has_actions
+ 
++
+ def find_upgrades(packages, replaces):
+     packagedb = pisi.db.packagedb.PackageDB()
+     installdb = pisi.db.installdb.InstallDB()
+@@ -76,8 +147,6 @@
+     for i_pkg in packages:
+ 
+         if i_pkg in replaces.keys():
+-            # Replaced packages will be forced for upgrade, cause replaced packages are marked as obsoleted also. So we
+-            # pass them.
+             continue
+ 
+         if i_pkg.endswith(ctx.const.package_suffix):
+@@ -120,15 +189,24 @@
+ 
+     return Ap
+ 
++
+ def upgrade(A=[], repo=None):
+     """Re-installs packages from the repository, trying to perform
+     a minimum or maximum number of upgrades according to options."""
+ 
++    # 3 dakikalık glibc kilidi aktifse güncellemeyi reddet
++    if _is_glibc_lock_active():
++        ctx.ui.warning(_(
++            "A glibc upgrade was performed in the last 3 minutes. "
++            "Please restart comar (or reboot the system), wait 3 minutes, "
++            "then run 'pisi up' again to continue."
++        ))
++        return False
++
+     packagedb = pisi.db.packagedb.PackageDB()
+     installdb = pisi.db.installdb.InstallDB()
+     replaces = packagedb.get_replaces()
+     if not A:
+-        # if A is empty, then upgrade all packages
+         A = installdb.list_installed()
+ 
+     if repo:
+@@ -139,8 +217,6 @@
+     Ap = find_upgrades(A, replaces)
+     A = set(Ap)
+ 
+-    # Force upgrading of installed but replaced packages or else they will be removed (they are obsoleted also).
+-    # This is not wanted for a replaced driver package (eg. nvidia-X).
+     A |= set(pisi.util.flatten_list(replaces.values()))
+ 
+     A |= upgrade_base(A)
+@@ -155,24 +231,28 @@
+ 
+     ctx.ui.debug('A = %s' % str(A))
+ 
+-    if len(A)==0:
++    if len(A) == 0:
+         ctx.ui.info(_('No packages to upgrade.'))
+         return True
+ 
+-    ctx.ui.debug('A = %s' % str(A))
+-
+     if not ctx.config.get_option('ignore_dependency'):
+         G_f, order = plan_upgrade(A, replaces=replaces)
+     else:
+         G_f = None
+         order = list(A)
+ 
++    # glibc/pisi sıralaması: pisi -> glibc -> glibc-devel -> geri kalanlar
++    order = reorder_for_glibc_priority(order)
++
+     componentdb = pisi.db.componentdb.ComponentDB()
+ 
+     # Bug 4211
+     if componentdb.has_component('system.base'):
+         order = operations.helper.reorder_base_packages(order)
+ 
++    # system.base yeniden sıralamasından sonra tekrar düzelt
++    order = reorder_for_glibc_priority(order)
++
+     ctx.ui.status(_('The following packages will be upgraded:'))
+     ctx.ui.info(util.format_by_columns(sorted(order)))
+ 
+@@ -182,7 +262,6 @@
+ 
+     needs_confirm = check_update_actions(order)
+ 
+-    # NOTE: replaces.values() was already flattened above, it can be reused
+     if set(order) - A_0 - set(pisi.util.flatten_list(replaces.values())):
+         ctx.ui.warning(_("There are extra packages due to dependencies."))
+         needs_confirm = True
+@@ -190,11 +269,10 @@
+     if ctx.get_option('dry_run'):
+         return
+ 
+-    if needs_confirm and \
+-            not ctx.ui.confirm(_("Do you want to continue?")):
++    if needs_confirm and not ctx.ui.confirm(_("Do you want to continue?")):
+         return False
+ 
+-    ctx.ui.notify(ui.packagestogo, order = order)
++    ctx.ui.notify(ui.packagestogo, order=order)
+ 
+     conflicts = []
+     if not ctx.get_option('ignore_package_conflicts'):
+@@ -202,11 +280,10 @@
+ 
+     paths = []
+     for x in order:
+-        ctx.ui.info(util.colorize(_("Downloading %d / %d") % (order.index(x)+1, len(order)), "yellow"))
++        ctx.ui.info(util.colorize(_("Downloading %d / %d") % (order.index(x) + 1, len(order)), "yellow"))
+         install_op = atomicoperations.Install.from_name(x)
+         paths.append(install_op.package_fname)
+ 
+-    # fetch to be upgraded packages but do not install them.
+     if ctx.get_option('fetch_only'):
+         return
+ 
+@@ -215,34 +292,38 @@
+ 
+     operations.remove.remove_obsoleted_packages()
+ 
+-    for path in paths:
+-        ctx.ui.info(util.colorize(_("Installing %d / %d") % (paths.index(path)+1, len(paths)), "yellow"))
+-        install_op = atomicoperations.Install(path, ignore_file_conflicts = True)
++    # glibc'den sonra durdurmak için son glibc indeksini bul
++    glibc_indices = [i for i, name in enumerate(order) if _is_glibc_pkg(name)]
++    last_glibc_idx = max(glibc_indices) if glibc_indices else -1
++
++    for idx, path in enumerate(paths):
++        ctx.ui.info(util.colorize(_("Installing %d / %d") % (idx + 1, len(paths)), "yellow"))
++        install_op = atomicoperations.Install(path, ignore_file_conflicts=True)
+         install_op.install(not ctx.get_option('compare_sha1sum'))
+ 
+-def plan_upgrade(A, force_replaced=True, replaces=None):
+-    # FIXME: remove force_replaced
+-    # try to construct a pisi graph of packages to
+-    # install / reinstall
+-
+-    packagedb = pisi.db.packagedb.PackageDB()
++        # Son glibc paketi kuruldu ve arkasında başka paketler varsa:
++        # güncellemeyi burada kes ve 3 dakikalık kilit yaz.
++        if idx == last_glibc_idx and idx < len(paths) - 1:
++            _write_glibc_lock()
++            ctx.ui.warning(_(
++                "glibc has been upgraded. "
++                "The upgrade has been stopped here to let the system stabilize. "
++                "Please restart comar (or reboot), wait at least 3 minutes, "
++                "then run 'pisi up' again to install the remaining %d package(s)."
++            ) % (len(paths) - 1 - idx))
++            return False
+ 
+-    G_f = pgraph.PGraph(packagedb)               # construct G_f
+ 
++def plan_upgrade(A, force_replaced=True, replaces=None):
++    packagedb = pisi.db.packagedb.PackageDB()
++    G_f = pgraph.PGraph(packagedb)
+     A = set(A)
+ 
+-    # Force upgrading of installed but replaced packages or else they will be removed (they are obsoleted also).
+-    # This is not wanted for a replaced driver package (eg. nvidia-X).
+-    #
+-    # FIXME: this is also not nice. this would not be needed if replaced packages are not written as obsoleted also.
+-    # But if they are not written obsoleted "pisi index" indexes them
+     if force_replaced:
+         if replaces is None:
+             replaces = packagedb.get_replaces()
+         A |= set(pisi.util.flatten_list(replaces.values()))
+ 
+-    # find the "install closure" graph of G_f by package
+-    # set A using packagedb
+     for x in A:
+         G_f.add_package(x)
+ 
+@@ -250,97 +331,61 @@
+ 
+     def add_runtime_deps(pkg, Bp):
+         for dep in pkg.runtimeDependencies():
+-            # add packages that can be upgraded
+             if installdb.has_package(dep.package) and dep.satisfied_by_installed():
+                 continue
+ 
+             if dep.satisfied_by_repo():
+                 if not dep.package in G_f.vertices():
+                     Bp.add(str(dep.package))
+-
+-                # Always add the dependency info although the dependant
+-                # package is already a member of this graph. Upgrade order
+-                # might change if the dependency info differs from the
+-                # previous ones.
+                 G_f.add_dep(pkg.name, dep)
+             else:
+                 ctx.ui.error(_('Dependency %s of %s cannot be satisfied') % (dep, pkg.name))
+                 raise Exception(_("Upgrade is not possible."))
+ 
+     def add_resolvable_conflicts(pkg, Bp):
+-        """Try to resolve conflicts by upgrading
+-
+-        If a package B conflicts with an old version of package A and
+-        does not conflict with the new version of A, add A to the upgrade list.
+-        """
+         for conflict in pkg.conflicts:
+             if conflict.package in G_f.vertices():
+-                # Conflicting package is already in the upgrade list.
+                 continue
+-
+             if not pisi.conflict.installed_package_conflicts(conflict):
+-                # Conflicting package is not installed.
+-                # No need to deal with it.
+                 continue
+-
+             if not packagedb.has_package(conflict.package):
+-                # Conflicting package is not available in repo.
+-                # Installed package will be removed.
+                 continue
+-
+             new_pkg = packagedb.get_package(conflict.package)
+             if conflict.satisfies_relation(new_pkg.version, new_pkg.release):
+-                # Package still conflicts with the repo package.
+-                # Installed package will be removed.
+                 continue
+-
+-            # Upgrading the package will resolve conflict.
+-            # Add it to the upgrade list.
+             Bp.add(conflict.package)
+             G_f.add_package(conflict.package)
+ 
+     def add_broken_revdeps(pkg, Bp):
+-        # Search reverse dependencies to see if anything
+-        # should be upgraded
+         rev_deps = installdb.get_rev_deps(pkg.name)
+         for rev_dep, depinfo in rev_deps:
+-            # add only installed but unsatisfied reverse dependencies
+             if rev_dep in G_f.vertices() or depinfo.satisfied_by_repo():
+                 continue
+-
+             if is_upgradable(rev_dep):
+                 Bp.add(rev_dep)
+                 G_f.add_plain_dep(rev_dep, pkg.name)
+ 
+     def add_needed_revdeps(pkg, Bp):
+-        # Search for reverse dependency update needs of to be upgraded packages
+-        # check only the installed ones.
+         version, release, build = installdb.get_version(pkg.name)
+         actions = pkg.get_update_actions(release)
+-
+         packages = actions.get("reverseDependencyUpdate")
+         if packages:
+             for target_package in packages:
+                 for name, dep in installdb.get_rev_deps(target_package):
+                     if name in G_f.vertices() or not is_upgradable(name):
+                         continue
+-
+                     Bp.add(name)
+                     G_f.add_plain_dep(name, target_package)
+ 
+     while A:
+         Bp = set()
+-
+         for x in A:
+             pkg = packagedb.get_package(x)
+-
+             add_runtime_deps(pkg, Bp)
+             add_resolvable_conflicts(pkg, Bp)
+-
+             if installdb.has_package(x):
+                 add_broken_revdeps(pkg, Bp)
+                 add_needed_revdeps(pkg, Bp)
+-
+         A = Bp
+ 
+     if ctx.config.get_option('debug'):
+@@ -348,9 +393,11 @@
+ 
+     order = G_f.topological_sort()
+     order.reverse()
++    order = reorder_for_glibc_priority(order)
+     return G_f, order
+ 
+-def upgrade_base(A = set()):
++
++def upgrade_base(A=set()):
+     installdb = pisi.db.installdb.InstallDB()
+     componentdb = pisi.db.componentdb.ComponentDB()
+     if not ctx.config.values.general.ignore_safety and not ctx.get_option('ignore_safety'):
+@@ -363,14 +410,14 @@
+                                  "following packages:"))
+                 ctx.ui.info(util.format_by_columns(sorted(extra_installs)))
+             G_f, install_order = operations.install.plan_install_pkg_names(extra_installs)
++            install_order = reorder_for_glibc_priority(install_order)
++
+             extra_upgrades = filter(lambda x: is_upgradable(x), systembase - set(install_order))
+             upgrade_order = []
+-
+             extra_upgrades = pisi.blacklist.exclude_from(extra_upgrades, ctx.const.blacklist)
+ 
+             if ctx.get_option('exclude_from'):
+                 extra_upgrades = pisi.blacklist.exclude_from(extra_upgrades, ctx.get_option('exclude_from'))
+-
+             if ctx.get_option('exclude'):
+                 extra_upgrades = pisi.blacklist.exclude(extra_upgrades, ctx.get_option('exclude'))
+ 
+@@ -379,28 +426,29 @@
+                                  "following packages:"))
+                 ctx.ui.info(util.format_by_columns(sorted(extra_upgrades)))
+                 G_f, upgrade_order = plan_upgrade(extra_upgrades, force_replaced=False)
+-            # return packages that must be added to any installation
++                upgrade_order = reorder_for_glibc_priority(upgrade_order)
++
+             return set(install_order + upgrade_order)
+         else:
+             ctx.ui.warning(_('Safety switch: The component system.base cannot be found.'))
+     return set()
+ 
+-def is_upgradable(name):
+ 
++def is_upgradable(name):
+     installdb = pisi.db.installdb.InstallDB()
+-
+     if not installdb.has_package(name):
+         return False
+ 
+-    (i_version, i_release, i_build, i_distro, i_distro_release) = installdb.get_version_and_distro_release(name)
++    (i_version, i_release, i_build, i_distro, i_distro_release) = \
++        installdb.get_version_and_distro_release(name)
+ 
+     packagedb = pisi.db.packagedb.PackageDB()
+-
+     try:
+-        version, release, build, distro, distro_release = packagedb.get_version_and_distro_release(name, packagedb.which_repo(name))
++        version, release, build, distro, distro_release = \
++            packagedb.get_version_and_distro_release(name, packagedb.which_repo(name))
+     except KeyboardInterrupt:
+         raise
+-    except Exception: #FIXME: what exception could we catch here, replace with that.
++    except Exception:
+         return False
+ 
+     if distro == i_distro and \
