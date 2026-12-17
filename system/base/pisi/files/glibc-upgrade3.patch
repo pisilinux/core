@@ -1,6 +1,6 @@
 diff -Nuar a/pisi/operations/install.py b/pisi/operations/install.py
 --- a/pisi/operations/install.py	2020-01-13 21:53:04.000000000 +0300
-+++ b/pisi/operations/install.py	2026-12-17 16:48:20.950650868 +0300
++++ b/pisi/operations/install.py	2026-12-17 19:38:29.715245261 +0300
 @@ -12,6 +12,7 @@
  
  import os
@@ -189,15 +189,15 @@ diff -Nuar a/pisi/operations/install.py b/pisi/operations/install.py
  
 +        # Son glibc paketi kuruldu ve arkasında başka paketler varsa:
 +        # kurulumu burada kes ve 3 dakikalık kilit yaz.
-+        if idx == last_glibc_idx and idx < len(paths) - 1:
-+            _write_glibc_lock()
-+            ctx.ui.warning(_(
-+                "glibc has been installed. "
-+                "Installation has been stopped here to let the system stabilize. "
-+                "Please restart comar (or reboot), wait at least 3 minutes, "
-+                "then run 'pisi' again to install the remaining %d package(s)."
-+            ) % (len(paths) - 1 - idx))
-+            return False
++        # if idx == last_glibc_idx and idx < len(paths) - 1:
++            # _write_glibc_lock()
++            # ctx.ui.warning(_(
++                # "glibc has been installed. "
++                # "Installation has been stopped here to let the system stabilize. "
++                # "Please restart comar (or reboot), wait at least 3 minutes, "
++                # "then run 'pisi' again to install the remaining %d package(s)."
++            # ) % (len(paths) - 1 - idx))
++            # return False
 +
      return True
  
@@ -292,15 +292,15 @@ diff -Nuar a/pisi/operations/install.py b/pisi/operations/install.py
 +    for idx, x in enumerate(order):
          atomicoperations.install_single_file(dfn[x], reinstall)
  
-+        if idx == last_glibc_idx and idx < len(order) - 1:
-+            _write_glibc_lock()
-+            ctx.ui.warning(_(
-+                "glibc has been installed. "
-+                "Installation has been stopped here to let the system stabilize. "
-+                "Please restart comar (or reboot), wait at least 3 minutes, "
-+                "then run 'pisi' again to install the remaining %d package(s)."
-+            ) % (len(order) - 1 - idx))
-+            return False
++        # if idx == last_glibc_idx and idx < len(order) - 1:
++            # _write_glibc_lock()
++            # ctx.ui.warning(_(
++                # "glibc has been installed. "
++                # "Installation has been stopped here to let the system stabilize. "
++                # "Please restart comar (or reboot), wait at least 3 minutes, "
++                # "then run 'pisi' again to install the remaining %d package(s)."
++            # ) % (len(order) - 1 - idx))
++            # return False
 +
      return True
  
@@ -327,7 +327,7 @@ diff -Nuar a/pisi/operations/install.py b/pisi/operations/install.py
      return G_f, order
 diff -Nuar a/pisi/operations/upgrade.py b/pisi/operations/upgrade.py
 --- a/pisi/operations/upgrade.py	2020-01-13 21:53:04.000000000 +0300
-+++ b/pisi/operations/upgrade.py	2026-12-17 16:47:32.767644280 +0300
++++ b/pisi/operations/upgrade.py	2026-12-17 19:37:42.508202808 +0300
 @@ -10,7 +10,9 @@
  # Please read the COPYING file.
  #
@@ -556,15 +556,15 @@ diff -Nuar a/pisi/operations/upgrade.py b/pisi/operations/upgrade.py
 -    packagedb = pisi.db.packagedb.PackageDB()
 +        # Son glibc paketi kuruldu ve arkasında başka paketler varsa:
 +        # güncellemeyi burada kes ve 3 dakikalık kilit yaz.
-+        if idx == last_glibc_idx and idx < len(paths) - 1:
-+            _write_glibc_lock()
-+            ctx.ui.warning(_(
-+                "glibc has been upgraded. "
-+                "The upgrade has been stopped here to let the system stabilize. "
-+                "Please restart comar (or reboot), wait at least 3 minutes, "
-+                "then run 'pisi up' again to install the remaining %d package(s)."
-+            ) % (len(paths) - 1 - idx))
-+            return False
++        # if idx == last_glibc_idx and idx < len(paths) - 1:
++            # _write_glibc_lock()
++            # ctx.ui.warning(_(
++                # "glibc has been upgraded. "
++                # "The upgrade has been stopped here to let the system stabilize. "
++                # "Please restart comar (or reboot), wait at least 3 minutes, "
++                # "then run 'pisi up' again to install the remaining %d package(s)."
++            # ) % (len(paths) - 1 - idx))
++            # return False
  
 -    G_f = pgraph.PGraph(packagedb)               # construct G_f
  
