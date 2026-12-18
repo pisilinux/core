@@ -133,6 +133,8 @@ class BaseSystem:
                                  "/lib/initramfs/hotplug"       : "/sbin/",
                                  "/lib/initramfs/udhcpc.script" : "/etc/",
                                  "/lib/initramfs/profile.rc"    : "/etc/profile",
+                                 "/usr/bin/plymouth"            : "/bin/",
+                                 "/usr/sbin/plymouthd"          : "/sbin/",
                             }
 
         self.modprobeBlacklistFileList = dict([(k,"/etc/modprobe.d") for k in glob.glob("/etc/modprobe.d/blacklist*conf")])
