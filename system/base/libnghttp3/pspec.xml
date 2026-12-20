@@ -1,5 +1,5 @@
 <?xml version="1.0" ?>
-<!DOCTYPE PISI SYSTEM "http://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
         <Name>libnghttp3</Name>
@@ -12,7 +12,7 @@
         <IsA>library</IsA>
         <Summary>HTTP/3 library written in C</Summary>
         <Description>C dilinde yazılmış HTTP/3 kütüphanesi</Description>
-        <Archive sha1sum="59228e2266dcf810af1fcd6e8b6f94d1c96f1550" type="tarxz">https://github.com/ngtcp2/nghttp3/releases/download/v1.19.0/nghttp3-1.19.0.tar.xz</Archive>
+        <Archive sha1sum="b8d945ff26ec300a8b0d6c7de081c3298e6279c5" type="tarxz">https://github.com/ngtcp2/nghttp3/releases/download/v1.20.0/nghttp3-1.20.0.tar.xz</Archive>
         <!--
         <Patches>
             <Patch>libnghttp3.patch</Patch>
@@ -43,6 +43,13 @@
     </Package>
 
     <History>
+        <Update release="2">
+            <Date>2026-12-20</Date>
+            <Version>1.20.0</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="1">
             <Date>2026-11-02</Date>
             <Version>1.19.0</Version>
