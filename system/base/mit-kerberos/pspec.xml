@@ -13,7 +13,7 @@
         <IsA>app:console</IsA>
         <Summary>MIT Kerberos Library</Summary>
         <Description>Kerberos is a network authentication protocol. It is designed to provide strong authentication for client/server applications by using secret-key cryptography.</Description>
-        <Archive sha1sum="fbaf4d6289255bb994615d5abdf065044b827244" type="targz">https://kerberos.org/dist/krb5/1.22/krb5-1.22.4.tar.gz</Archive>
+        <Archive sha1sum="3e6994e8771ed0cda854d15f05a21b6f69a1e318" type="targz">https://kerberos.org/dist/krb5/1.22/krb5-1.22.5.tar.gz</Archive>
         <BuildDependencies>
             <Dependency>python3</Dependency>
             <Dependency>keyutils</Dependency>
@@ -76,6 +76,13 @@
     </Package>
 
     <History>
+        <Update release="19">
+            <Date>2026-12-21</Date>
+            <Version>1.22.5</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="18">
             <Date>2026-12-19</Date>
             <Version>1.22.4</Version>
