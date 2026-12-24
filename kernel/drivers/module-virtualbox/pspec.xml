@@ -14,7 +14,7 @@
         <Description>This package provides the kernel support for VirtualBox.</Description>
         <Archive sha1sum="4ee1834081f15d28d5d0da7f82894c7546ba0e51" type="tarxz">https://source.pisilinux.org/module-virtualbox-7.2.24.tar.xz</Archive>
         <BuildDependencies>
-            <Dependency version="6.18.68">kernel-module-headers</Dependency>
+            <Dependency version="6.18.71">kernel-module-headers</Dependency>
         </BuildDependencies>
         <Patches>
             <!--Patch level="2">fixes_for_5.6.patch</Patch>
@@ -25,7 +25,7 @@
     <Package>
         <Name>module-virtualbox</Name>
         <RuntimeDependencies>
-            <Dependency version="6.18.68">kernel</Dependency>
+            <Dependency version="6.18.71">kernel</Dependency>
             <Dependency version="current">module-virtualbox-userspace</Dependency>
         </RuntimeDependencies>
         <Files>
@@ -51,6 +51,13 @@
     </Package>
 
     <History>
+        <Update release="177">
+            <Date>2026-12-24</Date>
+            <Version>7.2.24</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="176">
             <Date>2026-12-16</Date>
             <Version>7.2.24</Version>
