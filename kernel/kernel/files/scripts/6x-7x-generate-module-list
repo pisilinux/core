@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+#
+# Generate modules.{networking, block, drm, modesetting} lists
+# for initramfs tools.
+#
+# Usage: ./generate-module-list <module_dir> [output_dir]
+#        output_dir defaults to module_dir.
+#
+# Dependencies: binutils (nm), zstd, xz, gzip, find, awk, sort
+#
+
+set -uo pipefail
+
+# --- argüman kontrolü -------------------------------------------------------
+
+if [ $# -lt 1 ] || [ ! -d "$1" ]; then
+    echo "Usage: $0 <module_dir> [output_dir]" >&2
+    exit 1
+fi
+
+MOD_DIR="$1"
+OUT_DIR="${2:-$MOD_DIR}"
+
+if ! mkdir -p "$OUT_DIR"; then
+    echo "ERROR: cannot create output directory '$OUT_DIR'." >&2
+    exit 1
+fi
+
+TMP_DIR="$(mktemp -d)" || { echo "ERROR: mktemp failed." >&2; exit 1; }
+TMP_MODNAMES="$TMP_DIR/modules.list"
+TMP_MODUNDEF="$TMP_DIR/modules.undef"
+
+cleanup() {
+    rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
+
+# --- araç kontrolleri -------------------------------------------------------
+
+if ! command -v nm >/dev/null 2>&1; then
+    echo "ERROR: 'nm' (binutils) not found; cannot inspect modules." >&2
+    exit 1
+fi
+
+HAVE_ZSTD=0
+HAVE_XZ=0
+HAVE_GZIP=0
+
+if command -v zstd >/dev/null 2>&1; then
+    HAVE_ZSTD=1
+fi
+if command -v xz >/dev/null 2>&1; then
+    HAVE_XZ=1
+fi
+if command -v gzip >/dev/null 2>&1; then
+    HAVE_GZIP=1
+fi
+
+if [ "$HAVE_ZSTD" -eq 0 ] || [ "$HAVE_XZ" -eq 0 ] || [ "$HAVE_GZIP" -eq 0 ]; then
+    echo "NOTE: some compression tools are missing; corresponding modules will be skipped." >&2
+fi
+
+# --- yardımcılar ------------------------------------------------------------
+
+# Girdi: modül yolu.
+# Çıktı: nm'in okuyabileceği ELF dosyası yolu (sıkıştırılmışsa geçici kopya).
+# Hata/eksik araç durumunda boş döner ve uyarı basar; betik devam eder.
+decompress_to_obj() {
+    local m="$1"
+    local tmp=""
+
+    case "$m" in
+        *.ko)
+            printf '%s\n' "$m"
+            ;;
+        *.ko.zst)
+            if [ "$HAVE_ZSTD" -eq 1 ]; then
+                tmp="$(mktemp "$TMP_DIR/mod.XXXXXX.ko")" || return 0
+                if zstd -dq -c -- "$m" > "$tmp" 2>/dev/null; then
+                    printf '%s\n' "$tmp"
+                else
+                    rm -f "$tmp"
+                    echo "WARN: failed to decompress $m" >&2
+                fi
+            else
+                echo "WARN: zstd not found, skipping $m" >&2
+            fi
+            ;;
+        *.ko.xz)
+            if [ "$HAVE_XZ" -eq 1 ]; then
+                tmp="$(mktemp "$TMP_DIR/mod.XXXXXX.ko")" || return 0
+                if xz -dc -- "$m" > "$tmp" 2>/dev/null; then
+                    printf '%s\n' "$tmp"
+                else
+                    rm -f "$tmp"
+                    echo "WARN: failed to decompress $m" >&2
+                fi
+            else
+                echo "WARN: xz not found, skipping $m" >&2
+            fi
+            ;;
+        *.ko.gz)
+            if [ "$HAVE_GZIP" -eq 1 ]; then
+                tmp="$(mktemp "$TMP_DIR/mod.XXXXXX.ko")" || return 0
+                if gzip -dc -- "$m" > "$tmp" 2>/dev/null; then
+                    printf '%s\n' "$tmp"
+                else
+                    rm -f "$tmp"
+                    echo "WARN: failed to decompress $m" >&2
+                fi
+            else
+                echo "WARN: gzip not found, skipping $m" >&2
+            fi
+            ;;
+        *)
+            : # sessizce atla
+            ;;
+    esac
+}
+
+# Bir modülün tanımsız (U) sembollerini satır satır basar.
+_nm_undef() {
+    local m="$1"
+    local obj_path=""
+
+    obj_path="$(decompress_to_obj "$m")"
+    [ -n "$obj_path" ] || return 0
+
+    nm -u -- "$obj_path" 2>/dev/null | awk '
+        $1 == "U" && NF >= 2 {
+            sym = $2
+            sub(/^\./, "", sym)
+            print sym
+        }
+    ' || true
+
+    # Sıkıştırılmış modülden gelen geçici kopyayı sil; asıl dosyaya dokunma
+    case "$obj_path" in
+        "$TMP_DIR"/*) rm -f "$obj_path" ;;
+    esac
+
+    return 0
+}
+
+# --- modül taraması ---------------------------------------------------------
+
+if ! find "$MOD_DIR" -type f \
+        \( -name '*.ko' -o -name '*.ko.zst' -o -name '*.ko.xz' -o -name '*.ko.gz' \) \
+        -print0 > "$TMP_MODNAMES"; then
+    echo "WARN: find failed under '$MOD_DIR'; no module lists will be generated." >&2
+    : > "$TMP_MODNAMES"
+fi
+
+if [ ! -s "$TMP_MODNAMES" ]; then
+    echo "WARN: no .ko* files found under '$MOD_DIR'." >&2
+fi
+
+: > "$TMP_MODUNDEF"
+
+while IFS= read -r -d '' mod; do
+    [ -n "$mod" ] || continue
+    while IFS= read -r sym; do
+        [ -n "$sym" ] || continue
+        printf '%s\t%s\n' "$mod" "$sym" >> "$TMP_MODUNDEF"
+    done < <(_nm_undef "$mod")
+done < "$TMP_MODNAMES"
+
+# --- kategori listeleri -----------------------------------------------------
+
+collect_modules_list() {
+    local name="$1" pattern="$2"
+    local out="$OUT_DIR/modules.$name"
+
+    if ! awk -F'\t' -v pat="$pattern" '
+        NF >= 2 && $2 ~ pat {
+            n = split($1, a, "/")
+            print a[n]
+        }
+    ' "$TMP_MODUNDEF" | LC_ALL=C sort -u > "$out"; then
+        echo "WARN: failed to generate $out" >&2
+        rm -f "$out"
+    fi
+}
+
+# Networking (NFS root, PXE, USB modems, wireless)
+collect_modules_list networking \
+    'register_netdev|ieee80211_register_hw|wiphy_register|usbnet_probe|phy_driver_register|rtnl_link_register|netif_napi_add'
+
+# Block storage (classic + blk-mq + NVMe + virtio + NVMf)
+collect_modules_list block \
+    'ata_scsi_ioctl|scsi_add_host|scsi_add_host_with_dma|scsi_register_device_handler|blk_init_queue|blk_mq_alloc_tag_set|blk_mq_init_queue|blk_mq_init_sched|blk_mq_alloc_disk|blk_mq_alloc_disk_for_queue|blk_mq_init_allocated_queue|register_mtd_blktrans|nvme_init_ctrl|nvmf_register_transport|virtio_blk_alloc'
+
+# DRM core
+collect_modules_list drm \
+    'drm_dev_alloc|drm_dev_init|drm_dev_register|drm_dev_enter|drm_dev_exit|drm_open'
+
+# KMS / modesetting
+collect_modules_list modesetting \
+    'drm_crtc_init|drm_crtc_init_with_planes|drmm_crtc_init_with_planes|drmm_universal_plane_alloc|drm_mode_config_init|drmm_mode_config_init'
+
+echo "Generated:" >&2
+ls -l "$OUT_DIR"/modules.* 2>/dev/null || true
