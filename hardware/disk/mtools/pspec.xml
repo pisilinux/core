@@ -1,9 +1,9 @@
 <?xml version="1.0" ?>
-<!DOCTYPE PISI SYSTEM "http://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
         <Name>mtools</Name>
-        <Homepage>http://mtools.linux.lu/</Homepage>
+        <Homepage>https://www.gnu.org/software/mtools/</Homepage>
         <Packager>
             <Name>PisiLinux Community</Name>
             <Email>admins@pisilinux.org</Email>
@@ -12,7 +12,7 @@
         <IsA>app:console</IsA>
         <Summary>Utilities to access MS-DOS disks without mounting them</Summary>
         <Description>Mtools are utilities to access MS-DOS disks without mounting them.</Description>
-        <Archive sha1sum="b9f90c51a91cab19b5c470daff6f18cfb5740473" type="targz">mirrors://gnu/mtools/mtools-4.0.49.tar.gz</Archive>
+        <Archive sha1sum="f988b71c54bb8bd625a7162f35a461d8722a9ae3" type="targz">mirrors://gnu/mtools/mtools-4.0.51.tar.gz</Archive>
     </Source>
 
     <Package>
@@ -27,6 +27,13 @@
     </Package>
 
     <History>
+        <Update release="13">
+            <Date>2026-12-28</Date>
+            <Version>4.0.51</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
         <Update release="12">
             <Date>2025-12-08</Date>
             <Version>4.0.49</Version>
