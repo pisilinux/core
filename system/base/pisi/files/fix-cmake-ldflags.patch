@@ -1,0 +1,22 @@
+diff --git a/pisi/actionsapi/cmaketools.py b/pisi/actionsapi/cmaketools.py
+index 94560c2..55fe882 100644
+--- a/pisi/actionsapi/cmaketools.py
++++ b/pisi/actionsapi/cmaketools.py
+@@ -56,11 +56,15 @@ class RunTimeError(pisi.actionsapi.Error):
+ def configure(parameters = '', installPrefix = '/%s' % get.defaultprefixDIR(), sourceDir = '.'):
+     '''configure source with given cmake parameters = "-DCMAKE_BUILD_TYPE -DCMAKE_CXX_FLAGS ... "'''
+     if can_access_file(join_path(sourceDir, 'CMakeLists.txt')):
++        ldflags = get.LDFLAGS()
++
+         args = 'cmake -DCMAKE_INSTALL_PREFIX=%s \
+                       -DCMAKE_C_FLAGS="%s" \
+                       -DCMAKE_CXX_FLAGS="%s" \
+-                      -DCMAKE_LD_FLAGS="%s" \
+-                      -DCMAKE_BUILD_TYPE=RelWithDebInfo %s %s' % (installPrefix, get.CFLAGS(), get.CXXFLAGS(), get.LDFLAGS(), parameters, sourceDir)
++                      -DCMAKE_EXE_LINKER_FLAGS="%s" \
++                      -DCMAKE_SHARED_LINKER_FLAGS="%s" \
++                      -DCMAKE_MODULE_LINKER_FLAGS="%s" \
++                      -DCMAKE_BUILD_TYPE=RelWithDebInfo %s %s' % (installPrefix, get.CFLAGS(), get.CXXFLAGS(), ldflags, ldflags, ldflags, parameters, sourceDir)
+ 
+         if system(args):
+             raise ConfigureError(_('Configure failed.'))
