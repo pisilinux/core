@@ -31,6 +31,7 @@
             <Patch level="1">kde6-tools2.patch</Patch>
             <Patch level="1">kerneltools-kernnel6.patch</Patch>
             <Patch level="1">glibc-upgrade3.patch</Patch>
+            <Patch level="1">fix-cmake-ldflags.patch</Patch>
         </Patches>
     </Source>
 
@@ -81,6 +82,17 @@
     </Package>
 
     <History>
+        <Update release="33">
+            <Date>2027-01-01</Date>
+            <Version>2.7.2</Version>
+            <Comment>Rebuild.</Comment>
+            <Type package="pisi">security</Type>
+            <Requires>
+                <Action package="pisi">systemRestart</Action>
+            </Requires>
+            <Name>Emir Bayram</Name>
+            <Email>rimru01@proton.me</Email>
+        </Update>
         <Update release="32">
             <Date>2026-12-17</Date>
             <Version>2.7.2</Version>
